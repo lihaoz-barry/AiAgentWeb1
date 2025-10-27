@@ -1,0 +1,39 @@
+# Dependencies
+node_modules
+
+# Git
+.git
+.gitignore
+
+# Documentation (optional - remove if you want docs deployed)
+README.md
+claude.md
+
+# Docker files (not needed on Vercel)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env.local
+.env.*.local
+
+# Testing
+coverage
+.nyc_output
