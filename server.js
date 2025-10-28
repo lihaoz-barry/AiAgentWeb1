@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const { requestLoggingMiddleware } = require('./utils/logger');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -8,6 +9,7 @@ const PORT = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(requestLoggingMiddleware()); // Request logging
 app.use(express.static('public'));
 
 // API endpoint to proxy requests to n8n webhook

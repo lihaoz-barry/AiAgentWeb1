@@ -162,7 +162,11 @@ AiAgentWeb1/
 │   ├── index.html            # Main HTML
 │   ├── style.css             # Styles
 │   └── app.js                # Client JavaScript
+├── 📁 utils/                  # Utility modules
+│   ├── logger.js             # Logging utility
+│   └── logger.test.js        # Logger tests
 ├── 📄 server.js              # Express server (traditional)
+├── 📄 server.test.js         # Server tests
 ├── 🐳 Dockerfile             # Docker configuration
 ├── 🐳 docker-compose.yml     # Docker Compose setup
 ├── ⚙️ vercel.json            # Vercel configuration
@@ -368,6 +372,111 @@ Health check endpoint.
 
 ---
 
+## 📝 Logging
+
+The application includes comprehensive request logging for debugging and monitoring.
+
+### Features
+
+- ✅ Request/response logging for all API endpoints
+- ✅ Timestamp, method, path, status code, and duration tracking
+- ✅ Automatic webhook URL sanitization (security)
+- ✅ Error logging with stack traces (debug mode)
+- ✅ Configurable log format (JSON or text)
+- ✅ Works in Docker, Vercel, Railway, and other platforms
+
+### Log Format
+
+**Default (Text):**
+```
+[2025-10-28T05:01:03.248Z] GET /api/health
+[2025-10-28T05:01:03.266Z] GET /api/health - 200 (18ms)
+[2025-10-28T05:01:10.726Z] POST /api/chat
+[2025-10-28T05:01:11.435Z] POST /api/chat - 500 (709ms)
+```
+
+**JSON Format:**
+```json
+{
+  "timestamp": "2025-10-28T05:01:03.248Z",
+  "method": "POST",
+  "path": "/api/chat",
+  "status": 200,
+  "duration": 1234,
+  "ip": "192.168.1.1"
+}
+```
+
+### Configuration
+
+Set environment variables to customize logging:
+
+```bash
+# Log level (debug, info, warn, error)
+export LOG_LEVEL=info
+
+# Log format (text or json)
+export LOG_FORMAT=text
+```
+
+**Docker:**
+```yaml
+# docker-compose.yml
+environment:
+  - LOG_LEVEL=debug
+  - LOG_FORMAT=json
+```
+
+**Vercel:**
+```bash
+vercel env add LOG_LEVEL
+vercel env add LOG_FORMAT
+```
+
+### Viewing Logs
+
+**Local Development:**
+```bash
+npm start
+# Logs appear in console
+```
+
+**Docker:**
+```bash
+docker logs -f ai-chat-web
+# or
+docker-compose logs -f
+```
+
+**Vercel:**
+1. Go to [vercel.com](https://vercel.com)
+2. Select your project
+3. Click **Deployments** → Select deployment
+4. Click **Functions** → Select function
+5. View logs in real-time
+
+**Railway:**
+1. Go to [railway.app](https://railway.app)
+2. Select your project
+3. Click **Deployments**
+4. View logs tab
+
+### Security
+
+Sensitive data is automatically sanitized:
+
+```javascript
+// Webhook URL sanitization
+Input:  "https://app.n8n.cloud/webhook/secret-path-12345"
+Output: "https://app.n8n.cloud/***"
+
+// Long messages truncated (debug mode only)
+Input:  "Very long message..." (150 chars)
+Output: "Very long message..." (100 chars) + "..."
+```
+
+---
+
 ## 🐛 Troubleshooting
 
 <details>
@@ -430,8 +539,8 @@ docker ps
 - 🔑 Use environment variables for secrets
 - 🛡️ Add input validation and sanitization
 - 🔒 Enable HTTPS
-- 📝 Implement request logging
-- 🎯 Sanitize webhook URLs in logs
+- ✅ Request logging implemented
+- ✅ Webhook URLs sanitized in logs
 
 ---
 
@@ -444,7 +553,7 @@ docker ps
 - [ ] Markdown rendering for bot responses
 - [ ] Voice input
 - [ ] Dark mode toggle
-- [ ] Request logging middleware
+- [x] Request logging middleware ✅
 - [ ] Rate limiting
 - [ ] Export chat history
 
