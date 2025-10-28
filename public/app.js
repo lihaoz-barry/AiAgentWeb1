@@ -4,9 +4,11 @@ const sendButton = document.getElementById('sendButton');
 const chatMessages = document.getElementById('chatMessages');
 const webhookUrlInput = document.getElementById('webhookUrl');
 const statusIndicator = document.getElementById('statusIndicator');
+const statusLabel = document.getElementById('statusLabel');
 const charCount = document.getElementById('charCount');
 const toggleConfigBtn = document.getElementById('toggleConfig');
-const configContent = document.querySelector('.config-content');
+const configContent = document.getElementById('configContent');
+const configPanel = document.getElementById('configPanel');
 
 // State
 let isConnected = false;
@@ -16,6 +18,10 @@ let isSending = false;
 document.addEventListener('DOMContentLoaded', () => {
     // Set initial timestamp
     document.getElementById('initialTime').textContent = getCurrentTime();
+
+    // Ensure counters reflect starting state
+    autoResizeTextarea();
+    updateCharCount();
 
     // Load saved webhook URL from localStorage
     const savedWebhookUrl = localStorage.getItem('n8nWebhookUrl');
@@ -55,8 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Toggle configuration panel
     toggleConfigBtn.addEventListener('click', () => {
-        configContent.classList.toggle('hidden');
-        toggleConfigBtn.textContent = configContent.classList.contains('hidden') ? 'Show' : 'Hide';
+        const isCollapsed = configContent.classList.toggle('collapsed');
+        toggleConfigBtn.textContent = isCollapsed ? 'Show' : 'Hide';
+        toggleConfigBtn.setAttribute('aria-expanded', (!isCollapsed).toString());
+        configPanel.classList.toggle('collapsed', isCollapsed);
     });
 });
 
@@ -72,18 +80,22 @@ function updateCharCount() {
     charCount.textContent = `${count} character${count !== 1 ? 's' : ''}`;
 }
 
+// Update status helper
+function setStatusState(state, label) {
+    statusIndicator.className = `status-indicator status-${state}`;
+    statusLabel.textContent = label;
+}
+
 // Update connection status
 function updateConnectionStatus(connected) {
     isConnected = connected;
 
     if (connected) {
-        statusIndicator.textContent = 'Connected';
-        statusIndicator.className = 'status-connected';
+        setStatusState('connected', 'Connected');
         messageInput.disabled = false;
         sendButton.disabled = false;
     } else {
-        statusIndicator.textContent = 'Not Connected';
-        statusIndicator.className = 'status-disconnected';
+        setStatusState('disconnected', 'Not Connected');
         messageInput.disabled = true;
         sendButton.disabled = true;
     }
@@ -103,6 +115,14 @@ function addMessage(content, isUser = false) {
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
 
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = isUser ? '🙋' : '🤖';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+
     const messageContent = document.createElement('div');
     messageContent.className = 'message-content';
 
@@ -110,12 +130,19 @@ function addMessage(content, isUser = false) {
     messageParagraph.textContent = content;
     messageContent.appendChild(messageParagraph);
 
-    const messageTime = document.createElement('div');
+    const messageMeta = document.createElement('div');
+    messageMeta.className = 'message-meta';
+
+    const messageTime = document.createElement('span');
     messageTime.className = 'message-time';
     messageTime.textContent = getCurrentTime();
+    messageMeta.appendChild(messageTime);
 
-    messageDiv.appendChild(messageContent);
-    messageDiv.appendChild(messageTime);
+    bubble.appendChild(messageContent);
+    bubble.appendChild(messageMeta);
+
+    messageDiv.appendChild(avatar);
+    messageDiv.appendChild(bubble);
 
     chatMessages.appendChild(messageDiv);
     scrollToBottom();
@@ -129,6 +156,14 @@ function addLoadingIndicator() {
     loadingDiv.className = 'message bot-message';
     loadingDiv.id = 'loading-indicator';
 
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = '🤖';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble is-loading';
+
     const loadingContent = document.createElement('div');
     loadingContent.className = 'loading-message';
     loadingContent.innerHTML = `
@@ -140,7 +175,10 @@ function addLoadingIndicator() {
         </div>
     `;
 
-    loadingDiv.appendChild(loadingContent);
+    bubble.appendChild(loadingContent);
+    loadingDiv.appendChild(avatar);
+    loadingDiv.appendChild(bubble);
+
     chatMessages.appendChild(loadingDiv);
     scrollToBottom();
 
@@ -185,20 +223,21 @@ async function sendMessage() {
     // Update UI
     isSending = true;
     sendButton.disabled = true;
+    sendButton.classList.add('is-sending');
+    sendButton.setAttribute('aria-busy', 'true');
     messageInput.disabled = true;
-    statusIndicator.textContent = 'Sending...';
-    statusIndicator.className = 'status-sending';
+    setStatusState('sending', 'Sending...');
 
     // Add user message
     addMessage(message, true);
 
     // Clear input
     messageInput.value = '';
-    messageInput.style.height = 'auto';
+    autoResizeTextarea();
     updateCharCount();
 
     // Show loading indicator
-    const loadingIndicator = addLoadingIndicator();
+    addLoadingIndicator();
 
     try {
         // Send request to backend
@@ -224,8 +263,6 @@ async function sendMessage() {
         removeLoadingIndicator();
 
         // Add bot response
-        // The response structure may vary depending on your n8n workflow
-        // Adjust this based on your actual n8n webhook response
         let botMessage = 'Received response from n8n';
 
         if (typeof data === 'string') {
@@ -252,8 +289,9 @@ async function sendMessage() {
         isSending = false;
         messageInput.disabled = false;
         sendButton.disabled = false;
-        statusIndicator.textContent = 'Connected';
-        statusIndicator.className = 'status-connected';
+        sendButton.classList.remove('is-sending');
+        sendButton.removeAttribute('aria-busy');
+        updateConnectionStatus(Boolean(webhookUrlInput.value.trim()));
         messageInput.focus();
     }
 }
