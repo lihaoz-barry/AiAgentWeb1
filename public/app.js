@@ -8,9 +8,25 @@ const charCount = document.getElementById('charCount');
 const toggleConfigBtn = document.getElementById('toggleConfig');
 const configContent = document.querySelector('.config-content');
 
+// Authentication DOM Elements
+const authMethodSelect = document.getElementById('authMethod');
+const bearerFields = document.getElementById('bearerFields');
+const basicFields = document.getElementById('basicFields');
+const customFields = document.getElementById('customFields');
+const hmacFields = document.getElementById('hmacFields');
+const testConnectionBtn = document.getElementById('testConnectionBtn');
+const testResult = document.getElementById('testResult');
+
 // State
 let isConnected = false;
 let isSending = false;
+let authConfig = {
+    method: 'none',
+    bearer: { token: '', headerName: '' },
+    basic: { username: '', password: '' },
+    custom: {},
+    hmac: { secret: '', algorithm: 'sha256' }
+};
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -23,6 +39,24 @@ document.addEventListener('DOMContentLoaded', () => {
         webhookUrlInput.value = savedWebhookUrl;
         updateConnectionStatus(true);
     }
+
+    // Load saved auth configuration
+    const savedAuthConfig = loadAuthConfig();
+    if (savedAuthConfig) {
+        authConfig = savedAuthConfig;
+        applyAuthConfig();
+    }
+
+    // Auth method selection
+    authMethodSelect.addEventListener('change', handleAuthMethodChange);
+
+    // Auth field changes - save config
+    document.querySelectorAll('.auth-input, .auth-select, .auth-textarea').forEach(input => {
+        input.addEventListener('change', updateAuthConfigFromUI);
+    });
+
+    // Test connection button
+    testConnectionBtn.addEventListener('click', testConnection);
 
     // Auto-resize textarea
     messageInput.addEventListener('input', () => {
@@ -169,6 +203,144 @@ function scrollToBottom() {
     chatMessages.parentElement.scrollTop = chatMessages.parentElement.scrollHeight;
 }
 
+// Handle authentication method change
+function handleAuthMethodChange() {
+    const method = authMethodSelect.value;
+    authConfig.method = method;
+
+    // Hide all auth fields
+    bearerFields.style.display = 'none';
+    basicFields.style.display = 'none';
+    customFields.style.display = 'none';
+    hmacFields.style.display = 'none';
+    testConnectionBtn.style.display = 'none';
+
+    // Show appropriate fields
+    if (method === 'bearer') {
+        bearerFields.style.display = 'block';
+        testConnectionBtn.style.display = 'block';
+    } else if (method === 'basic') {
+        basicFields.style.display = 'block';
+        testConnectionBtn.style.display = 'block';
+    } else if (method === 'custom') {
+        customFields.style.display = 'block';
+        testConnectionBtn.style.display = 'block';
+    } else if (method === 'hmac') {
+        hmacFields.style.display = 'block';
+        testConnectionBtn.style.display = 'block';
+    }
+
+    saveAuthConfig(authConfig);
+}
+
+// Update auth config from UI fields
+function updateAuthConfigFromUI() {
+    const method = authMethodSelect.value;
+
+    if (method === 'bearer') {
+        authConfig.bearer.token = document.getElementById('bearerToken').value;
+        authConfig.bearer.headerName = document.getElementById('bearerHeaderName').value;
+    } else if (method === 'basic') {
+        authConfig.basic.username = document.getElementById('basicUsername').value;
+        authConfig.basic.password = document.getElementById('basicPassword').value;
+    } else if (method === 'custom') {
+        try {
+            const customHeadersText = document.getElementById('customHeaders').value;
+            if (customHeadersText) {
+                authConfig.custom = JSON.parse(customHeadersText);
+            }
+        } catch (error) {
+            console.error('Invalid JSON for custom headers:', error);
+            addErrorMessage('Invalid JSON format for custom headers');
+        }
+    } else if (method === 'hmac') {
+        authConfig.hmac.secret = document.getElementById('hmacSecret').value;
+        authConfig.hmac.algorithm = document.getElementById('hmacAlgorithm').value;
+    }
+
+    saveAuthConfig(authConfig);
+}
+
+// Apply auth config to UI
+function applyAuthConfig() {
+    authMethodSelect.value = authConfig.method;
+
+    // Set field values
+    if (authConfig.bearer.token) {
+        document.getElementById('bearerToken').value = authConfig.bearer.token;
+    }
+    if (authConfig.bearer.headerName) {
+        document.getElementById('bearerHeaderName').value = authConfig.bearer.headerName;
+    }
+    if (authConfig.basic.username) {
+        document.getElementById('basicUsername').value = authConfig.basic.username;
+    }
+    if (authConfig.basic.password) {
+        document.getElementById('basicPassword').value = authConfig.basic.password;
+    }
+    if (authConfig.custom && Object.keys(authConfig.custom).length > 0) {
+        document.getElementById('customHeaders').value = JSON.stringify(authConfig.custom, null, 2);
+    }
+    if (authConfig.hmac.secret) {
+        document.getElementById('hmacSecret').value = authConfig.hmac.secret;
+    }
+    if (authConfig.hmac.algorithm) {
+        document.getElementById('hmacAlgorithm').value = authConfig.hmac.algorithm;
+    }
+
+    // Trigger method change to show appropriate fields
+    handleAuthMethodChange();
+}
+
+// Test connection with authentication
+async function testConnection() {
+    const webhookUrl = webhookUrlInput.value.trim();
+    if (!webhookUrl) {
+        testResult.textContent = 'Please enter a webhook URL first';
+        testResult.className = 'test-result error';
+        return;
+    }
+
+    // Validate auth config
+    const validation = validateAuthConfig(authConfig);
+    if (!validation.valid) {
+        testResult.textContent = `Error: ${validation.error}`;
+        testResult.className = 'test-result error';
+        return;
+    }
+
+    testResult.textContent = 'Testing connection...';
+    testResult.className = 'test-result';
+    testResult.style.display = 'block';
+
+    try {
+        const testPayload = { message: 'Test connection from AI Chat Assistant' };
+        const headers = await buildAuthHeaders(authConfig, testPayload);
+
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                message: testPayload.message,
+                n8nWebhookUrl: webhookUrl,
+                authHeaders: headers
+            })
+        });
+
+        if (response.ok) {
+            testResult.textContent = '✓ Connection successful! Authentication is working.';
+            testResult.className = 'test-result success';
+        } else {
+            const error = await response.json();
+            testResult.textContent = `✗ Connection failed: ${error.error || response.statusText}`;
+            testResult.className = 'test-result error';
+        }
+    } catch (error) {
+        testResult.textContent = `✗ Connection failed: ${error.message}`;
+        testResult.className = 'test-result error';
+    }
+}
+
 // Send message
 async function sendMessage() {
     if (isSending || !isConnected) return;
@@ -201,15 +373,18 @@ async function sendMessage() {
     const loadingIndicator = addLoadingIndicator();
 
     try {
+        // Build authentication headers
+        const payload = { message: message };
+        const headers = await buildAuthHeaders(authConfig, payload);
+
         // Send request to backend
         const response = await fetch('/api/chat', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers,
             body: JSON.stringify({
                 message: message,
-                n8nWebhookUrl: webhookUrl
+                n8nWebhookUrl: webhookUrl,
+                authHeaders: headers
             }),
         });
 

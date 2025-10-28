@@ -28,6 +28,62 @@
                     class="webhook-input"
                 >
                 <small>Enter your n8n webhook URL to start chatting</small>
+
+                <!-- Authentication Configuration -->
+                <div class="auth-section">
+                    <h4>Authentication (Optional)</h4>
+                    <label for="authMethod">Authentication Method:</label>
+                    <select id="authMethod" class="auth-select">
+                        <option value="none">None</option>
+                        <option value="bearer">API Key / Bearer Token</option>
+                        <option value="basic">Basic Authentication</option>
+                        <option value="custom">Custom Headers</option>
+                        <option value="hmac">HMAC Signature</option>
+                    </select>
+
+                    <!-- Bearer Token Fields -->
+                    <div id="bearerFields" class="auth-fields" style="display: none;">
+                        <label for="bearerToken">Bearer Token / API Key:</label>
+                        <input type="password" id="bearerToken" placeholder="Enter your token" class="auth-input">
+                        <label for="bearerHeaderName">Header Name (optional):</label>
+                        <input type="text" id="bearerHeaderName" placeholder="Authorization (default)" class="auth-input">
+                        <small>Leave empty to use "Authorization: Bearer token"</small>
+                    </div>
+
+                    <!-- Basic Auth Fields -->
+                    <div id="basicFields" class="auth-fields" style="display: none;">
+                        <label for="basicUsername">Username:</label>
+                        <input type="text" id="basicUsername" placeholder="Enter username" class="auth-input">
+                        <label for="basicPassword">Password:</label>
+                        <input type="password" id="basicPassword" placeholder="Enter password" class="auth-input">
+                    </div>
+
+                    <!-- Custom Headers Fields -->
+                    <div id="customFields" class="auth-fields" style="display: none;">
+                        <label for="customHeaders">Custom Headers (JSON format):</label>
+                        <textarea id="customHeaders" placeholder='{"X-API-Key": "your-key", "X-Custom-Header": "value"}' class="auth-textarea" rows="4"></textarea>
+                        <small>Enter headers as JSON object</small>
+                    </div>
+
+                    <!-- HMAC Fields -->
+                    <div id="hmacFields" class="auth-fields" style="display: none;">
+                        <label for="hmacSecret">HMAC Secret:</label>
+                        <input type="password" id="hmacSecret" placeholder="Enter shared secret" class="auth-input">
+                        <label for="hmacAlgorithm">Algorithm:</label>
+                        <select id="hmacAlgorithm" class="auth-select">
+                            <option value="sha256">SHA-256 (recommended)</option>
+                            <option value="sha512">SHA-512</option>
+                            <option value="sha1">SHA-1</option>
+                        </select>
+                        <small>Signs request body with HMAC signature</small>
+                    </div>
+
+                    <!-- Test Connection Button -->
+                    <button id="testConnectionBtn" class="test-btn" style="display: none;">
+                        Test Connection
+                    </button>
+                    <div id="testResult" class="test-result"></div>
+                </div>
             </div>
         </div>
 
@@ -66,6 +122,7 @@
         </div>
     </div>
 
+    <script src="auth.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
