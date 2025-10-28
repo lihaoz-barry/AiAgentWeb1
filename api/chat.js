@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { message, n8nWebhookUrl } = req.body;
+    const { message, n8nWebhookUrl, authHeaders } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
@@ -31,12 +31,16 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'n8n webhook URL is required' });
     }
 
+    // Build headers for n8n webhook request
+    const headers = {
+      'Content-Type': 'application/json',
+      ...authHeaders  // Include authentication headers if provided
+    };
+
     // Forward the request to n8n webhook
     const response = await fetch(n8nWebhookUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({ message }),
     });
 

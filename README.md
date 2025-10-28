@@ -188,6 +188,99 @@ AiAgentWeb1/
 
 5. **Copy the webhook URL**
 6. **Paste it in the app's configuration panel**
+7. **(Optional)** Configure authentication if your webhook requires it
+
+---
+
+## 🔐 Authentication
+
+The application supports multiple authentication methods to secure your n8n webhook communications.
+
+### Supported Methods
+
+#### 1. API Key / Bearer Token
+Add API key or bearer token to request headers.
+
+**Configuration:**
+- **Bearer Token**: Your API key or token
+- **Header Name** (optional): Custom header name (default: `Authorization`)
+
+**Example:**
+```
+Authorization: Bearer your-token-here
+```
+
+Or with custom header:
+```
+X-API-Key: your-key-here
+```
+
+#### 2. Basic Authentication
+Username and password with Base64 encoding.
+
+**Configuration:**
+- **Username**: Your username
+- **Password**: Your password
+
+**Result:**
+```
+Authorization: Basic dXNlcm5hbWU6cGFzc3dvcmQ=
+```
+
+#### 3. Custom Headers
+Add any custom headers for authentication.
+
+**Configuration (JSON):**
+```json
+{
+  "X-API-Key": "your-api-key",
+  "X-Custom-Auth": "custom-value",
+  "X-Request-ID": "12345"
+}
+```
+
+#### 4. HMAC Signature
+Sign requests with a shared secret to verify authenticity.
+
+**Configuration:**
+- **HMAC Secret**: Shared secret key
+- **Algorithm**: SHA-256, SHA-512, or SHA-1
+
+**Headers Added:**
+```
+X-HMAC-Signature: <calculated-signature>
+X-HMAC-Algorithm: sha256
+X-HMAC-Timestamp: <unix-timestamp>
+```
+
+### Configuration Steps
+
+1. Open the **Configuration** panel
+2. Scroll to **Authentication** section
+3. Select your authentication method
+4. Enter required credentials
+5. Click **Test Connection** to verify
+6. Your settings are saved automatically
+
+### Security Notes
+
+⚠️ **Important Security Considerations:**
+
+- **localStorage Warning**: Auth credentials are stored in browser localStorage (not encrypted)
+- **Production Use**: For production, consider:
+  - Server-side credential storage
+  - Environment variables for secrets
+  - OAuth 2.0 for user authentication
+  - HTTPS/TLS for all communications
+- **Credential Rotation**: Regularly rotate API keys and secrets
+- **Minimal Permissions**: Use credentials with minimal required permissions
+
+### Testing Authentication
+
+Use the **Test Connection** button to verify your authentication setup before sending real messages. This will:
+1. Validate your configuration
+2. Send a test request to your webhook
+3. Display success or error message
 
 <details>
 <summary><b>Example n8n Workflow</b></summary>
